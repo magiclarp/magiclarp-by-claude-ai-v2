@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAGICLARP - Autonomous Generation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet">
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 0; overflow-x: hidden; background: #0a0a0a; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // IDEAS DATABASE
+        const IDEA_CATEGORIES = [
+            "productivity", "health", "fitness", "cooking", "learning",
+            "creativity", "social", "finance", "travel", "wellness"
+        ];
+        
+        async function generateRandomIdea() {
+            const category = IDEA_CATEGORIES[Math.floor(Math.random() * IDEA_CATEGORIES.length)];
+            try {
+                const response = await fetch('https://magiclarp-api.magiclarp.workers.dev', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ idea: `Generate ONE creative app idea in the ${category} category. Return ONLY the app idea as a short phrase (3-6 words). Be creative!` })
+                });
+                const data = await response.json();
+                return data.name || data.tagline || "Smart productivity app";
+            } catch (error) {
+                return `Smart ${category} assistant`;
+            }
+        }
+
+
+        // Live Preview Component - Shows the page being built
+        // Live Code Display Component - Shows code being written
+        function LiveCodeDisplay({ isGenerating, currentIdea, generationLog, pageData }) {
+            const [displayedCode, setDisplayedCode] = useState([]);
+const [finalCode, setFinalCode] = useState(null);            
+const [showNotif, setShowNotif] = useState(false);
+const [showNotification, setShowNotification] = useState(false);
+const progress = generationLog.length;
+            
+            useEffect(() => {
+                console.log('🔍 LiveCodeDisplay useEffect:', { isGenerating, hasPageData: !!pageData, progress });
+                
+                // When NOT generating and we have data - show REAL HTML
+                if (!isGenerating && pageData) {
+                    console.log('✅ Showing REAL data:', pageData.name);
+                    const lines = [];
+                    
+                    lines.push({ text: '<!-- GENERATED PRODUCT -->', color: '#666' });
+                    lines.push({ text: '<!-- Powered by Claude AI -->', color: '#666' });
+                    lines.push({ text: '', color: '#0f0' });
+                    lines.push({ text: '<!DOCTYPE html>', color: '#0f0' });
+                    lines.push({ text: '<html lang="en">', color: '#0f0' });
+                    lines.push({ text: '<head>', color: '#0f0' });
+                    lines.push({ text: '  <meta charset="UTF-8">', color: '#0a0' });
+                    lines.push({ text: `  <title>${pageData.name}</title>`, color: '#0f0', bold: true });
+                    lines.push({ text: '  <style>', color: '#0f0' });
+                    lines.push({ text: '    * { margin: 0; padding: 0; box-sizing: border-box; }', color: '#0a0' });
+                    lines.push({ text: '    body {', color: '#0f0' });
+                    
+                    const bg = pageData.background.length > 60 ? pageData.background.substring(0, 60) + '...' : pageData.background;
+                    lines.push({ text: `      background: ${bg};`, color: '#0f0', bold: true });
+                    lines.push({ text: `      color: ${pageData.textColor || '#fff'};`, color: '#0f0', bold: true });
+                    lines.push({ text: '      font-family: system-ui, sans-serif;', color: '#0a0' });
+                    lines.push({ text: '    }', color: '#0f0' });
+                    lines.push({ text: '    .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }', color: '#0a0' });
+                    lines.push({ text: '    .hero { text-align: center; padding: 4rem 0; }', color: '#0a0' });
+                    lines.push({ text: '    .hero h1 { font-size: 3rem; font-weight: 900; }', color: '#0a0' });
+                    lines.push({ text: '    .features { display: grid; gap: 2rem; }', color: '#0a0' });
+                    lines.push({ text: '    .feature-card { background: rgba(255,255,255,0.1); padding: 2rem; }', color: '#0a0' });
+                    lines.push({ text: '  </style>', color: '#0f0' });
+                    lines.push({ text: '</head>', color: '#0f0' });
+                    lines.push({ text: '<body>', color: '#0f0' });
+                    lines.push({ text: '  <div class="container">', color: '#0a0' });
+                    lines.push({ text: '    <section class="hero">', color: '#0f0' });
+                    lines.push({ text: `      <div style="font-size: 4rem;">${pageData.emoji}</div>`, color: '#0f0', bold: true });
+                    lines.push({ text: `      <h1>${pageData.name}</h1>`, color: '#0f0', bold: true });
+                    lines.push({ text: `      <p>${pageData.tagline}</p>`, color: '#0f0', bold: true });
+                    lines.push({ text: '    </section>', color: '#0f0' });
+                    lines.push({ text: '    <section class="features">', color: '#0f0' });
+                    
+                    if (pageData.features && pageData.features.length > 0) {
+                        pageData.features.slice(0, 2).forEach(f => {
+                            lines.push({ text: '      <div class="feature-card">', color: '#0a0' });
+                            lines.push({ text: `        <div style="font-size: 2rem;">${f.icon}</div>`, color: '#0f0', bold: true });
+                            lines.push({ text: `        <h3>${f.title}</h3>`, color: '#0f0', bold: true });
+                            lines.push({ text: `        <p>${f.description}</p>`, color: '#0a0' });
+                            lines.push({ text: '      </div>', color: '#0a0' });
+                        });
+                    }
+                    
+                    lines.push({ text: '    </section>', color: '#0f0' });
+                    lines.push({ text: '  </div>', color: '#0a0' });
+                    lines.push({ text: '</body>', color: '#0f0' });
+                    lines.push({ text: '</html>', color: '#0f0' });
+                    
+                    setDisplayedCode(lines);
+                    return;
+                }
+                // Build HTML progressively during generation
+                if (isGenerating) {
+                    console.log('⏳ Showing generic HTML, progress:', progress);
+                    const lines = [];
+                    
+                    // Header
+                    lines.push({ text: `<!-- Generating: ${currentIdea} -->`, color: '#666' });
+                    lines.push({ text: '<!-- Powered by Claude AI -->', color: '#666' });
+                    lines.push({ text: '', color: '#0f0' });
+                    
+                    if (progress >= 0) {
+                        lines.push({ text: '<!DOCTYPE html>', color: '#0f0' });
+                        lines.push({ text: '<html lang="en">', color: '#0f0' });
+                    }
+                    
+                    if (progress >= 1) {
+                        lines.push({ text: '<head>', color: '#0f0' });
+                        lines.push({ text: '  <meta charset="UTF-8">', color: '#0a0' });
+                    }
+                    
+                    if (progress >= 2) {
+                        lines.push({ text: '  <title>Generating...</title>', color: '#0a0' });
+                    }
+                    
+                    if (progress >= 3) {
+                        lines.push({ text: '  <style>', color: '#0f0' });
+                        lines.push({ text: '    * { margin: 0; padding: 0; box-sizing: border-box; }', color: '#0a0' });
+                    }
+                    
+                    if (progress >= 4) {
+                        lines.push({ text: '    body {', color: '#0f0' });
+                        lines.push({ text: '      background: linear-gradient(135deg, #667eea, #764ba2);', color: '#0a0' });
+                        lines.push({ text: '      color: #fff;', color: '#0a0' });
+                        lines.push({ text: '      font-family: system-ui, sans-serif;', color: '#0a0' });
+                        lines.push({ text: '    }', color: '#0f0' });
+                    }
+                    
+                    if (progress >= 5) {
+                        lines.push({ text: '    .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }', color: '#0a0' });
+                        lines.push({ text: '    .hero { text-align: center; padding: 4rem 0; }', color: '#0a0' });
+                        lines.push({ text: '    .hero h1 { font-size: 3rem; font-weight: 900; }', color: '#0a0' });
+                    }
+                    
+                    if (progress >= 6) {
+                        lines.push({ text: '    .features {', color: '#0f0' });
+                        lines.push({ text: '      display: grid;', color: '#0a0' });
+                        lines.push({ text: '      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));', color: '#0a0' });
+                        lines.push({ text: '      gap: 2rem;', color: '#0a0' });
+                        lines.push({ text: '    }', color: '#0f0' });
+                    }
+                    
+                    if (progress >= 7) {
+                        lines.push({ text: '    .feature-card {', color: '#0f0' });
+                        lines.push({ text: '      background: rgba(255,255,255,0.1);', color: '#0a0' });
+                        lines.push({ text: '      padding: 2rem; border-radius: 12px;', color: '#0a0' });
+                        lines.push({ text: '      backdrop-filter: blur(10px);', color: '#0a0' });
+                        lines.push({ text: '    }', color: '#0f0' });
+                    }
+                    
+                    if (progress >= 8) {
+                        lines.push({ text: '  </style>', color: '#0f0' });
+                        lines.push({ text: '</head>', color: '#0f0' });
+                    }
+                    
+                    if (progress >= 9) {
+                        lines.push({ text: '<body>', color: '#0f0' });
+                        lines.push({ text: '  <div class="container">', color: '#0a0' });
+                        lines.push({ text: '    <section class="hero">', color: '#0f0' });
+                    }
+                    
+                    if (progress >= 9) {
+                        lines.push({ text: '      <div style="font-size: 4rem;">⚡</div>', color: '#0a0' });
+                    }
+                    
+                    if (progress >= 9) {
+                        lines.push({ text: '      <h1>Generating...</h1>', color: '#0a0' });
+                    }
+                    
+                    if (progress >= 9) {
+                        lines.push({ text: '      <p>Building your next amazing product...</p>', color: '#0a0' });
+                        lines.push({ text: '    </section>', color: '#0f0' });
+                    }
+                    
+                    if (progress >= 9) {
+                        lines.push({ text: '    <section class="features">', color: '#0f0' });
+                        lines.push({ text: '      <!-- Features loading... -->', color: '#666' });
+                        lines.push({ text: '    </section>', color: '#0f0' });
+                    }
+                    
+                    if (progress >= 10) {
+                        lines.push({ text: '  </div>', color: '#0a0' });
+                        lines.push({ text: '</body>', color: '#0f0' });
+                        lines.push({ text: '</html>', color: '#0f0' });
+                    }
+                    
+                    setDisplayedCode(lines);
+                }
+            }, [isGenerating, pageData, progress, currentIdea]);
+            
+            if (displayedCode.length === 0) {
+                return (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '450px', color: '#666', fontSize: '0.9rem' }}>
+                        <div style={{ textAlign: 'center' }}>
+                            <div style={{ fontSize: '3rem', marginBottom: '1rem', opacity: 0.3 }}>💻</div>
+                            <div>Code will appear here...</div>
+                        </div>
+                    </div>
+                );
+            }
+            
+            return (
+                <>
+                {showNotif && (
+                    <div 
+                        onClick={() => setShowNotif(false)} 
+                        style={{ 
+                            position: 'fixed', 
+                            top: '1.5rem', 
+                            right: '1.5rem', 
+                            background: '#000', 
+                            color: '#fff', 
+                            padding: '0.75rem 1rem', 
+                            borderRadius: '4px', 
+                            border: '1px solid #00ff00',
+                            boxShadow: '0 0 15px rgba(0, 255, 0, 0.2)', 
+                            zIndex: 9999, 
+                            cursor: 'pointer',
+                            maxWidth: '280px',
+                            fontFamily: 'IBM Plex Mono, monospace',
+                            fontSize: '0.75rem'
+                        }}
+                    >
+                        <div style={{ color: '#00ff00', fontWeight: '600', marginBottom: '0.25rem', fontSize: '0.7rem', letterSpacing: '0.05em' }}>
+                            // NEW GENERATION
+                        </div>
+                        <div style={{ fontSize: '0.8rem', fontWeight: '500' }}>
+                            {pageData?.name || 'Complete'}
+                        </div>
+                    </div>
+                )}
+                <div style={{ 
+                    background: '#000', 
+                    color: '#0f0',
+                    padding: '1rem',
+                    borderRadius: '8px',
+border: '2px solid #0f0',
+boxShadow: '0 0 20px rgba(0,255,0,0.3)',                    
+fontFamily: 'Courier New, monospace',
+                    fontSize: '0.7rem',
+                    lineHeight: '1.3',
+                    minHeight: '450px',
+                    position: 'relative',
+                    overflow: 'auto',
+                    border: '2px solid #0f0',
+                    boxShadow: '0 0 20px rgba(0,255,0,0.3)'
+                }}>
+                    {isGenerating && (
+                        <div style={{ 
+                            position: 'absolute',
+                            top: '0.5rem',
+                            right: '1rem',
+                            fontSize: '0.7rem',
+                            color: '#0f0',
+                            fontWeight: '700',
+                            textShadow: '0 0 10px #0f0'
+                        }}>
+                            ● [CODING...]
+                        </div>
+                    )}
+                    
+                    {displayedCode.map((line, i) => (
+                        <div key={i} style={{ 
+                            color: line.color,
+                            marginBottom: line.text === '' ? '0.3rem' : '0',
+                            fontSize: line.size || '0.7rem',
+                            fontWeight: line.bold ? '700' : '400',
+                            textShadow: line.bold ? '0 0 8px #0f0' : 'none',
+                            animation: 'fadeIn 0.2s'
+                        }}>
+                            {line.text || ' '}
+                        </div>
+                    ))}
+                    
+                    {isGenerating && (
+                        <span style={{ 
+                            animation: 'pulse 0.8s infinite',
+                            color: '#0f0',
+                            fontSize: '1rem',
+                            fontWeight: '700',
+                            textShadow: '0 0 10px #0f0'
+                        }}>█</span>
+                    )}
+                </div>
+            
+            </>);
+        }
+
+        function LivePreview({ isGenerating, currentIdea, generationLog, pageData }) {
+            console.log('🎨 LivePreview RENDER - isGenerating:', isGenerating, 'pageData:', pageData?.name || 'null');
+            
+            const progress = generationLog.length;
+            const hasData = pageData !== null && pageData !== undefined;
+            
+            // Show minimal placeholder only at start OR when generating without data
+            if ((progress === 0 && !hasData) || (isGenerating && !hasData && progress < 50)) {
+                return (
+                    <div style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center', 
+                        minHeight: '450px',
+                        background: '#0a0a0f',
+                        color: '#4ade80',
+                        fontSize: '0.8rem',
+                        fontFamily: 'IBM Plex Mono, monospace'
+                    }}>
+                        <div style={{ textAlign: 'center' }}>
+                            <div style={{ 
+                                animation: 'pulse 2s infinite',
+                                marginBottom: '0.5rem'
+                            }}>⚡</div>
+                            <div>Generating...</div>
+                        </div>
+                    </div>
+                );
+            }
+            
+            // Once we have data, build progressively
+            if (!hasData) {
+                // Waiting for API but showing nothing
+                return (
+                    <div style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center', 
+                        minHeight: '450px',
+                        background: '#0a0a0f',
+                        color: '#4ade80',
+                        fontSize: '0.8rem',
+                        fontFamily: 'IBM Plex Mono, monospace'
+                    }}>
+                        <div>Generating...</div>
+                    </div>
+                );
+            }
+            
+            // Progressive reveal with REAL data
+            const showEmoji = progress > 10 || hasData;
+            const showTitle = progress > 15 || hasData;
+            const showTagline = progress > 25 || hasData;
+            const showDescription = progress > 35 || hasData;
+            const showFeatures = progress > 45 || hasData;
+            const showCTA = hasData && !isGenerating;
+            
+            const bgGradient = pageData.background || 'linear-gradient(135deg, #667eea, #764ba2)';
+            const textColor = pageData.textColor || '#fff';
+            
+            return (
+                <div style={{ 
+                    background: bgGradient, 
+                    color: textColor, 
+                    minHeight: '450px',
+                    transition: 'all 0.8s ease',
+                    position: 'relative',
+                    overflow: 'hidden'
+                }}>
+                    {/* Status indicator */}
+                    <div style={{ 
+                        position: 'absolute', 
+                        top: '1rem', 
+                        right: '1rem', 
+                        background: 'rgba(0,0,0,0.6)', 
+                        padding: '0.5rem 1rem', 
+                        borderRadius: '20px',
+                        fontSize: '0.7rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        backdropFilter: 'blur(10px)'
+                    }}>
+                        <div style={{ 
+                            width: '8px', 
+                            height: '8px', 
+                            borderRadius: '50%', 
+                            background: isGenerating ? '#ff6b35' : '#4ade80',
+                            animation: isGenerating ? 'pulse 1.5s infinite' : 'none'
+                        }} />
+                        {isGenerating ? 'Building...' : '✓ Complete'}
+                    </div>
+                    
+                    <div style={{ padding: '3rem 2rem', textAlign: 'center' }}>
+                        {/* Emoji */}
+                        {showEmoji && (
+                            <div style={{ 
+                                fontSize: '4rem', 
+                                marginBottom: '1.5rem',
+                                animation: 'fadeIn 0.5s'
+                            }}>
+                                {pageData.emoji}
+                            </div>
+                        )}
+                        
+                        {/* Title */}
+                        {showTitle && (
+                            <h1 style={{ 
+                                fontSize: '2.5rem', 
+                                fontWeight: '900', 
+                                margin: '0 0 1rem 0',
+                                fontFamily: 'Space Grotesk, system-ui',
+                                animation: 'fadeIn 0.5s'
+                            }}>
+                                {pageData.name}
+                            </h1>
+                        )}
+                        
+                        {/* Tagline */}
+                        {showTagline && (
+                            <p style={{ 
+                                fontSize: '1.2rem', 
+                                opacity: 0.9,
+                                margin: '0 0 1rem 0',
+                                animation: 'fadeIn 0.5s'
+                            }}>
+                                {pageData.tagline}
+                            </p>
+                        )}
+                        
+                        {/* Description */}
+                        {showDescription && (
+                            <p style={{ 
+                                fontSize: '0.9rem', 
+                                opacity: 0.8,
+                                maxWidth: '600px',
+                                margin: '0 auto 2rem',
+                                lineHeight: '1.6',
+                                animation: 'fadeIn 0.5s'
+                            }}>
+                                {pageData.description && pageData.description.length > 150 
+                                    ? pageData.description.substring(0, 150) + '...' 
+                                    : pageData.description}
+                            </p>
+                        )}
+                        
+                        {/* Features */}
+                        {showFeatures && pageData.features && pageData.features.length > 0 && (
+                            <div style={{ 
+                                display: 'grid', 
+                                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+                                gap: '1rem',
+                                maxWidth: '800px',
+                                margin: '0 auto 2rem',
+                                animation: 'fadeIn 0.6s'
+                            }}>
+                                {pageData.features.slice(0, 3).map((feature, i) => (
+                                    <div key={i} style={{ 
+                                        background: 'rgba(255,255,255,0.1)', 
+                                        padding: '1.5rem',
+                                        borderRadius: '12px',
+                                        backdropFilter: 'blur(10px)',
+                                        border: '1px solid rgba(255,255,255,0.2)',
+                                        animation: `fadeIn 0.5s ${i * 0.15}s both`
+                                    }}>
+                                        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>
+                                            {feature.icon}
+                                        </div>
+                                        <div style={{ fontWeight: '700', marginBottom: '0.5rem', fontSize: '1.1rem' }}>
+                                            {feature.title}
+                                        </div>
+                                        <div style={{ fontSize: '0.85rem', opacity: 0.8, lineHeight: '1.4' }}>
+                                            {feature.description}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        
+                        {/* CTA */}
+                        {showCTA && pageData.cta && (
+                            <button style={{ 
+                                background: 'rgba(255,255,255,0.2)', 
+                                color: textColor,
+                                border: `2px solid ${textColor}`,
+                                padding: '1rem 2.5rem',
+                                borderRadius: '12px',
+                                fontSize: '1.1rem',
+                                fontWeight: '700',
+                                cursor: 'pointer',
+                                backdropFilter: 'blur(10px)',
+                                animation: 'fadeIn 0.8s',
+                                transition: 'all 0.3s'
+                            }}>
+                                {pageData.cta} →
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        function LiveDateTime() {
+            const [time, setTime] = React.useState(new Date());
+            
+            React.useEffect(() => {
+                const interval = setInterval(() => {
+                    setTime(new Date());
+                }, 0);
+                return () => clearInterval(interval);
+            }, []);
+            
+            return (
+                <div style={{ fontSize: '0.75rem', color: '#666', fontFamily: 'IBM Plex Mono, monospace' }}>
+                    {time.toLocaleString('en-US', { 
+                        weekday: 'short', 
+                        month: 'short', 
+                        day: 'numeric', 
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: false,
+                        timeZone: 'America/Chicago'
+                    }).replace(/,/g, '')} CST
+                </div>
+            );
+        }
+
+        function AutonomousSystem() {
+            const [isGenerating, setIsGenerating] = useState(false);
+            const [showInfo, setShowInfo] = useState(false);
+            const [currentIdea, setCurrentIdea] = useState('');
+            const [generationLog, setGenerationLog] = useState([]);
+        const [currentPageData, setCurrentPageData] = useState(null);
+            const [totalGenerated, setTotalGenerated] = useState(0);
+            const [nextGenTime, setNextGenTime] = useState(null);
+            const [timeUntilNext, setTimeUntilNext] = useState('');
+            const [recentPages, setRecentPages] = useState([]);
+            // Site viewer removed - using external link instead
+            const [generationProgress, setGenerationProgress] = useState(0);
+            
+            const generationTimer = useRef(null);
+            const countdownTimer = useRef(null);
+            const isGeneratingRef = useRef(false);
+
+            useEffect(() => {
+                loadStoredData();
+                scheduleNextGeneration();
+                
+                return () => {
+                    if (generationTimer.current) clearTimeout(generationTimer.current);
+                    if (countdownTimer.current) clearInterval(countdownTimer.current);
+                };
+            }, []);
+            
+            // Update countdown display when generation state changes
+            useEffect(() => {
+                if (isGenerating) {
+                    setTimeUntilNext('Generating now...');
+                } else if (nextGenTime) {
+                    // Force immediate countdown update when generation finishes
+                    const diff = nextGenTime - Date.now();
+                    if (diff > 0) {
+                        const minutes = Math.floor(diff / 60000);
+                        const seconds = Math.floor((diff % 60000) / 1000);
+                        setTimeUntilNext(`${minutes}m ${seconds}s`);
+                    }
+                }
+            }, [isGenerating, nextGenTime]);
+
+            async function loadStoredData() {
+                // Storage disabled for now - using in-memory only
+                console.log('Storage not configured, using defaults');
+            }
+
+            function scheduleNextGeneration() {
+                // CRITICAL: Clear any existing timers to prevent duplicates
+                if (generationTimer.current) {
+                    clearTimeout(generationTimer.current);
+                    generationTimer.current = null;
+                }
+                if (countdownTimer.current) {
+                    clearInterval(countdownTimer.current);
+                    countdownTimer.current = null;
+                }
+                
+                const now = Date.now();
+                const next = now + (15 * 60 * 1000); // 15 minutes
+                setNextGenTime(next);
+                
+                // Update countdown immediately
+                const updateTime = () => {
+                    // Check if currently generating - if so, don't update countdown
+                    if (isGeneratingRef.current) {
+                        return;
+                    }
+                    
+                    const currentDiff = next - Date.now();
+                    if (currentDiff <= 0) {
+                        setTimeUntilNext('Generating now...');
+                        return;
+                    }
+                    const minutes = Math.floor(currentDiff / 60000);
+                    const seconds = Math.floor((currentDiff % 60000) / 1000);
+                    setTimeUntilNext(`${minutes}m ${seconds}s`);
+                };
+                
+                // Call once immediately
+                updateTime();
+                
+                // Start generation timer
+                generationTimer.current = setTimeout(() => {
+                    startGeneration();
+                }, 15 * 60 * 1000);
+                
+                // Update countdown every second
+                countdownTimer.current = setInterval(() => {
+                    updateTime();
+                }, 1000);
+            }
+
+            function updateCountdown() {
+                if (!nextGenTime) return;
+                
+                const now = Date.now();
+                const diff = nextGenTime - now;
+                
+                if (diff <= 0) {
+                    setTimeUntilNext('Generating now...');
+                    return;
+                }
+                
+                const minutes = Math.floor(diff / 60000);
+                const seconds = Math.floor((diff % 60000) / 1000);
+                setTimeUntilNext(`${minutes}m ${seconds}s`);
+            }
+
+            function addLog(message, progress) {
+                setGenerationLog(prev => [...prev, { 
+                    msg: message, 
+                    time: new Date().toLocaleTimeString() 
+                }]);
+                if (progress !== undefined) {
+                    setGenerationProgress(progress);
+                }
+            }
+
+            function sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            
+            function saveLarpAsHTML(pageData) {
+                // Save to localStorage
+                const larps = JSON.parse(localStorage.getItem('generated_larps') || '[]');
+                larps.push({
+                    ...pageData,
+                    timestamp: Date.now(),
+                    id: `larp_${Date.now()}`
+                });
+                localStorage.setItem('generated_larps', JSON.stringify(larps));
+                
+                console.log('✅ Saved to localStorage:', pageData.name);
+                console.log('📊 Total larps:', larps.length);
+            }
+            
+            async function startGeneration() {
+                
+                setCurrentPageData(null); // Reset preview
+                setIsGenerating(true);
+                isGeneratingRef.current = true;
+                setGenerationLog([]);
+                
+                // Pick random idea
+                const idea = await generateRandomIdea();
+                setCurrentIdea(idea);
+                
+                addLog('🤖 Claude here! Time for a new generation', 0);
+                await sleep(600);
+                addLog(`💭 Let me think... what about "${idea}"?`, 5);
+                await sleep(700);
+                addLog('📋 Setting up structure...', 10);
+                await sleep(500);
+                addLog('🎨 Preparing design system...', 15);
+                await sleep(500);
+                addLog('⚙️ Configuring components...', 20);
+                await sleep(500);
+                addLog('🔧 Building layout...', 25);
+                await sleep(500);
+                addLog('✨ Adding finishing touches...', 30);
+                await sleep(500);
+                addLog('🚀 Finalizing structure...', 35);
+                await sleep(500);
+                addLog('📦 Packaging everything...', 40);
+                await sleep(500);
+                addLog('🎯 Ready to generate!', 45);
+                await sleep(500);
+                
+                addLog('💭 What are the top 3 things users care about?');
+                await sleep(800);
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                // Call API to generate page
+                let newPage;
+                try {
+                    console.log('🚀 CALLING API with idea:', idea);
+                    const response = await fetch('https://magiclarp-api.magiclarp.workers.dev', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ idea })
+                    });
+                    console.log('📡 Response received:', response.status);
+                    
+                    if (!response.ok) throw new Error('API call failed');
+                    
+                    const apiData = await response.json();
+                    
+                    // Show Claude's reasoning
+                    if (apiData.reasoning && Array.isArray(apiData.reasoning)) {
+                        addLog('🧠 My thinking process:', 25);
+                        await sleep(700);
+                        for (let i = 0; i < apiData.reasoning.length; i++) {
+                            addLog(`💭 ${apiData.reasoning[i]}`, 30 + (i * 5));
+                            await sleep(900);
+                        }
+                        addLog('✨ Generation complete!', 30 + (apiData.reasoning.length * 5) + 5);
+                        await sleep(600);
+                    }
+                    
+                    setCurrentPageData(apiData);
+                    console.log('💾 SET currentPageData:', apiData.name);
+                    newPage = {
+                        ...apiData,
+                        id: Date.now(),
+                        originalIdea: idea,
+                        generatedAt: new Date().toISOString()
+                    };
+                    
+                    addLog('✅ API generation successful!', 100);
+                } catch (error) {
+                    addLog('❌ API failed, using fallback template', 100);
+                    console.error('Generation error:', error);
+                    
+                    // Fallback to template
+                    const template = PAGE_TEMPLATES[Math.floor(Math.random() * PAGE_TEMPLATES.length)];
+                    newPage = {
+                        ...template,
+                        id: Date.now(),
+                        originalIdea: idea,
+                        generatedAt: new Date().toISOString()
+                    };
+                }
+                
+                addLog('💾 Saving to the platform...');
+                await sleep(700);
+                
+                // Store
+                window.newGeneratedPages = window.newGeneratedPages || [];
+                window.newGeneratedPages.push(newPage);
+                
+                // Update stats
+                const newTotal = totalGenerated + 1;
+                setTotalGenerated(newTotal);
+                // Storage disabled
+                
+                // Update recent pages - use functional update to get latest state
+                setRecentPages(prevPages => {
+                    const updatedRecent = [
+                        { name: newPage.name, idea: idea, time: new Date().toLocaleTimeString() },
+                        ...prevPages
+                    ].slice(0, 10);
+                    return updatedRecent;
+                });
+                // Storage disabled
+                
+                addLog('✅ Page added to the live site!');
+                await sleep(400);
+                addLog('🎉 SUCCESS! Another one done!');
+                await sleep(600);
+                addLog('💭 See you in 15 minutes for the next one!');
+                await sleep(1000);
+                
+                setIsGenerating(false);
+                isGeneratingRef.current = false;
+                
+                // Show notification
+                setTimeout(() => {
+                    if (newPage && newPage.name) {
+                        // Create custom notification
+                        const notif = document.createElement('div');
+                        notif.style.cssText = `
+                            position: fixed;
+                            top: 2rem;
+                            right: 1.5rem;
+                            background: #000;
+                            color: white;
+                            padding: 0.75rem 1rem;
+                            border-radius: 4px;
+                            border: 1px solid #00ff00;
+                            box-shadow: 0 0 15px rgba(0, 255, 0, 0.2);
+                            z-index: 10000;
+                            font-family: 'IBM Plex Mono', monospace;
+                            font-size: 0.75rem;
+                            max-width: 280px;
+                            animation: slideInRight 0.3s ease-out;
+                            cursor: pointer;
+                        `;
+                        notif.innerHTML = `
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
+                                <div>
+                                    <div style="color: #00ff00; font-weight: 600; margin-bottom: 0.25rem; font-size: 0.7rem; letter-spacing: 0.05em;">
+                                        // NEW GENERATION
+                                    </div>
+                                    <div style="font-size: 0.8rem; font-weight: 500;">
+                                        ${newPage.name}
+                                    </div>
+                                </div>
+                                <div style="color: #666; font-size: 1.2rem; line-height: 1; cursor: pointer;">×</div>
+                            </div>
+                        `;
+                        
+                        // Add animation
+                        const style = document.createElement('style');
+                        style.textContent = `
+                            @keyframes slideInRight {
+                                from {
+                                    transform: translateX(400px);
+                                    opacity: 0;
+                                }
+                                to {
+                                    transform: translateX(0);
+                                    opacity: 1;
+                                }
+                            }
+                            @keyframes slideOutRight {
+                                to {
+                                    transform: translateX(400px);
+                                    opacity: 0;
+                                }
+                            }
+                        `;
+                        document.head.appendChild(style);
+                        
+                        document.body.appendChild(notif);
+                        
+                        // Auto-save the generated page
+                        saveLarpAsHTML(newPage);
+
+                        
+                        // Click to dismiss
+                        notif.onclick = () => {
+                            notif.style.animation = 'slideOutRight 0.3s ease-in forwards';
+                            setTimeout(() => notif.remove(), 300);
+                        };
+                        
+                        // Auto dismiss after 5 seconds
+                        setTimeout(() => {
+                            if (notif.parentNode) {
+                                notif.style.animation = 'slideOutRight 0.3s ease-in forwards';
+                                setTimeout(() => notif.remove(), 300);
+                            }
+                        }, 5000);
+                    }
+                }, 100);
+                setCurrentIdea('');
+                setGenerationProgress(0);
+                
+                // Schedule next
+                scheduleNextGeneration();
+            }
+
+            // Manual trigger for testing
+            function triggerNow() {
+                if (generationTimer.current) clearTimeout(generationTimer.current);
+                if (countdownTimer.current) clearInterval(countdownTimer.current);
+                startGeneration();
+            }
+
+            return (
+                <div style={{ minHeight: '100vh', background: '#0a0a0a', color: '#e0e0e0', padding: '2rem', fontFamily: 'IBM Plex Mono, monospace' }}>
+                    <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
+                                                {/* Header - Top Bar */}
+                        <div style={{ 
+                            display: 'flex', 
+                            justifyContent: 'space-between', 
+                            alignItems: 'center',
+                            paddingBottom: '0.75rem',
+                            marginBottom: '1.5rem',
+                            borderBottom: '1px solid #1a1a1a'
+                        }}>
+                            {/* Left */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                                <a 
+                                    href="https://x.com/magiclarp_fun" 
+                                    target="_blank"
+                                    style={{ fontSize: '0.8rem', color: '#ff6b35', textDecoration: 'none', fontWeight: '600' }}
+                                >
+                                    @magiclarp_fun
+                                </a>
+                                
+                                <a 
+                                    href="https://pump.fun"
+                                    target="_blank"
+                                    style={{ fontSize: '0.8rem', color: '#ff6b35', textDecoration: 'none', fontWeight: '700' }}
+                                >
+                                    $MAGICLARP
+                                </a>
+                                
+                                <div style={{ fontSize: '0.8rem', color: '#666' }}>
+                                    github
+                                </div>
+                            </div>
+                            
+                            {/* Right - Date/Time */}
+                            <LiveDateTime />
+                        </div>
+
+                        {/* Title Bar - Centered Stats */}
+                        <div style={{ 
+                            display: 'flex', 
+                            justifyContent: 'space-between', 
+                            alignItems: 'center',
+                            marginBottom: '2rem',
+                            paddingBottom: '1.5rem',
+                            borderBottom: '1px solid #1a1a1a'
+                        }}>
+                            {/* Left - Title (40% smaller) */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <img 
+                                    src="data:image/png;base64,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"
+                                    alt="Magiclarp Logo"
+                                    style={{ height: '24px', width: 'auto' }}
+                                />
+                                <h1 style={{ 
+                                    margin: 0, 
+                                    fontSize: '0.95rem', 
+                                    color: '#e0e0e0', 
+                                    fontWeight: '600',
+                                    fontFamily: 'Space Grotesk, system-ui'
+                                }}>
+                                    MAGICLARP by Claude the Larper
+                                </h1>
+                            </div>
+                            
+                            {/* Center - Stats */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                <div style={{ 
+                                    background: 'rgba(74, 222, 128, 0.15)',
+                                    border: '1px solid #4ade80',
+                                    padding: '0.35rem 0.9rem', 
+                                    borderRadius: '20px',
+                                    fontSize: '0.75rem',
+                                    color: '#4ade80',
+                                    fontWeight: '600',
+                                    fontFamily: 'IBM Plex Mono, monospace'
+                                }}>
+                                    Total Larps: {totalGenerated}
+                                </div>
+                                
+                                <div style={{ 
+                                    background: 'rgba(255, 107, 53, 0.15)',
+                                    border: '1px solid #ff6b35',
+                                    padding: '0.35rem 0.9rem', 
+                                    borderRadius: '20px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: '600',
+                                    fontFamily: 'IBM Plex Mono, monospace'
+                                }}>
+                                    <span style={{ color: '#666' }}>Next Generation in </span>
+                                    <span style={{ color: '#ff6b35' }}>{timeUntilNext}</span>
+                                </div>
+                            </div>
+                            
+                            {/* Right - Status */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                <div style={{ 
+                                    display: 'flex', 
+                                    alignItems: 'center', 
+                                    gap: '0.5rem',
+                                    background: 'rgba(239, 68, 68, 0.15)',
+                                    border: '1px solid #ef4444',
+                                    padding: '0.35rem 0.9rem',
+                                    borderRadius: '20px'
+                                }}>
+                                    <div style={{ 
+                                        width: '6px', 
+                                        height: '6px', 
+                                        borderRadius: '50%', 
+                                        background: '#ef4444',
+                                        animation: 'pulse 1.5s infinite'
+                                    }} />
+                                    <span style={{ fontSize: '0.75rem', fontWeight: '600', color: '#ef4444', fontFamily: 'IBM Plex Mono, monospace' }}>
+                                        LIVE
+                                    </span>
+                                </div>
+                                
+                                <div style={{ 
+                                    display: 'flex', 
+                                    alignItems: 'center', 
+                                    gap: '0.5rem',
+                                    background: isGenerating ? 'rgba(74, 222, 128, 0.15)' : 'rgba(102, 102, 102, 0.15)',
+                                    border: `1px solid ${isGenerating ? '#4ade80' : '#666'}`,
+                                    padding: '0.35rem 0.9rem',
+                                    borderRadius: '20px'
+                                }}>
+                                    <div style={{ 
+                                        width: '6px', 
+                                        height: '6px', 
+                                        borderRadius: '50%', 
+                                        background: isGenerating ? '#4ade80' : '#666'
+                                    }} />
+                                    <span style={{ fontSize: '0.75rem', fontWeight: '600', color: isGenerating ? '#4ade80' : '#666', fontFamily: 'IBM Plex Mono, monospace' }}>
+                                        Claude Active
+                                    </span>
+                                </div>
+                                
+                                <button
+                                    onClick={() => setShowInfo(!showInfo)}
+                                    style={{ 
+                                        background: 'transparent',
+                                        border: '1px solid #666',
+                                        padding: '0.35rem 0.75rem',
+                                        borderRadius: '20px',
+                                        color: '#999',
+                                        fontSize: '0.7rem',
+                                        fontWeight: '600',
+                                        fontFamily: 'IBM Plex Mono, monospace',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.4rem',
+                                        transition: 'all 0.2s'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        e.target.style.borderColor = '#ff6b35';
+                                        e.target.style.color = '#ff6b35';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.target.style.borderColor = '#666';
+                                        e.target.style.color = '#999';
+                                    }}
+                                >
+                                    <span style={{ fontSize: '0.9rem' }}>ⓘ</span>
+                                    <span>What is this?</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        {/* Collapsible Info Box */}
+                        {showInfo && (
+                            <div style={{ 
+                                background: '#000',
+                                border: '2px solid #ff6b35',
+                                borderRadius: '4px',
+                                padding: '1.25rem',
+                                marginBottom: '1.5rem',
+                                marginTop: '-0.5rem',
+                                fontFamily: 'IBM Plex Mono, monospace',
+                                boxShadow: '0 0 20px rgba(255, 107, 53, 0.15)',
+                                animation: 'slideDown 0.3s ease-out'
+                            }}>
+                                <div style={{ 
+                                    fontSize: '0.7rem', 
+                                    color: '#ff6b35', 
+                                    marginBottom: '0.75rem',
+                                    letterSpacing: '0.1em',
+                                    fontWeight: '700'
+                                }}>
+                                    // SYSTEM.INFO
+                                </div>
+                                
+                                <h3 style={{ 
+                                    margin: '0 0 0.75rem 0', 
+                                    fontSize: '1rem', 
+                                    fontWeight: '700',
+                                    color: '#fff',
+                                    letterSpacing: '-0.01em'
+                                }}>
+                                    CLAUDE THE LARPER
+                                </h3>
+                                
+                                <div style={{ 
+                                    fontSize: '0.8rem', 
+                                    lineHeight: '1.6', 
+                                    color: '#b0b0b0',
+                                    marginBottom: '0.6rem'
+                                }}>
+                                    <span style={{ color: '#ff6b35' }}>LARP</span> = Live Action Role Playing
+                                </div>
+                                
+                                <p style={{ 
+                                    fontSize: '0.75rem', 
+                                    lineHeight: '1.6', 
+                                    color: '#909090',
+                                    marginBottom: '0.75rem',
+                                    maxWidth: '900px'
+                                }}>
+                                    <span style={{ color: '#ff6b35', fontWeight: '600' }}>Claude is the master larper.</span> He role-plays as a startup founder, autonomously generating product concepts 
+                                    every 15 minutes. Each iteration includes: idea generation, color palette selection, 
+                                    copywriting, feature design, and documented reasoning processes. Every generated page 
+                                    is automatically added to the live site where anyone can browse the complete collection 
+                                    of Claude's imaginary products.
+                                </p>
+                                
+                                <div style={{ 
+                                    display: 'grid', 
+                                    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                                    gap: '0.5rem',
+                                    fontSize: '0.7rem',
+                                    color: '#808080'
+                                }}>
+                                    <div style={{ 
+                                        padding: '0.4rem',
+                                        border: '1px solid #1a1a1a',
+                                        borderRadius: '2px'
+                                    }}>
+                                        <span style={{ color: '#ff6b35' }}>▸</span> Infinite idea generation
+                                    </div>
+                                    <div style={{ 
+                                        padding: '0.4rem',
+                                        border: '1px solid #1a1a1a',
+                                        borderRadius: '2px'
+                                    }}>
+                                        <span style={{ color: '#ff6b35' }}>▸</span> Dynamic design system
+                                    </div>
+                                    <div style={{ 
+                                        padding: '0.4rem',
+                                        border: '1px solid #1a1a1a',
+                                        borderRadius: '2px'
+                                    }}>
+                                        <span style={{ color: '#ff6b35' }}>▸</span> Exposed reasoning logs and live code
+                                    </div>
+                                    <div style={{ 
+                                        padding: '0.4rem',
+                                        border: '1px solid #1a1a1a',
+                                        borderRadius: '2px'
+                                    }}>
+                                        <span style={{ color: '#ff6b35' }}>▸</span> Role-playing AI agent
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Live Status Banner */}
+                        {isGenerating && (
+                            <div style={{ 
+                                background: '#0f0f0f', 
+                                border: '1px solid #ff6b35', 
+                                borderRadius: '4px', 
+                                padding: '0.75rem 1.25rem',
+                                marginBottom: '1rem',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '1rem'
+                            }}>
+                                <div style={{ 
+                                    width: '8px', 
+                                    height: '8px', 
+                                    borderRadius: '50%', 
+                                    background: '#ff6b35',
+                                    boxShadow: '0 0 15px #ff6b35',
+                                    animation: 'pulse 1.5s infinite',
+                                    flexShrink: 0
+                                }} />
+                                
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.4rem' }}>
+                                        <div style={{ 
+                                            fontWeight: '700', 
+                                            color: '#ff6b35', 
+                                            fontSize: '0.85rem',
+                                            fontFamily: 'IBM Plex Mono, monospace',
+                                            whiteSpace: 'nowrap'
+                                        }}>
+                                            ⚡ GENERATING
+                                        </div>
+                                        <div style={{ fontSize: '0.75rem', color: '#666', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                            {currentIdea}
+                                        </div>
+                                    </div>
+                                    
+                                    {/* Progress Bar - Compact */}
+                                    <div style={{ 
+                                        width: '100%', 
+                                        height: '4px', 
+                                        background: '#1a1a1a',
+                                        borderRadius: '2px',
+                                        overflow: 'hidden'
+                                    }}>
+                                        <div style={{ 
+                                            width: `${generationProgress}%`,
+                                            height: '100%',
+                                            background: 'linear-gradient(90deg, #ff6b35, #f7931e)',
+                                            transition: 'width 0.3s ease',
+                                            boxShadow: '0 0 8px rgba(255, 107, 53, 0.5)'
+                                        }} />
+                                    </div>
+                                </div>
+                                
+                                <div style={{ fontSize: '1.1rem', fontWeight: '700', color: '#ff6b35', fontFamily: 'IBM Plex Mono, monospace', flexShrink: 0 }}>
+                                    {generationProgress}%
+                                </div>
+                            </div>
+                        )}
+                        
+                        {/* View Live Site Button */}
+                        <div style={{ 
+                            display: 'flex', 
+                            justifyContent: 'center',
+                            gap: '1rem',
+                            marginBottom: '1.5rem'
+                        }}>
+                            <a 
+                                href="/showcase"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ textDecoration: 'none' }}
+                            >
+                                <button 
+                                    style={{ 
+                                    background: '#ff6b35',
+                                    color: '#0a0a0a',
+                                    border: 'none',
+                                    padding: '0.75rem 2rem',
+                                    borderRadius: '4px',
+                                    fontSize: '0.9rem',
+                                    fontWeight: '700',
+                                    cursor: 'pointer',
+                                    letterSpacing: '0.05em',
+                                    fontFamily: 'Space Grotesk, system-ui',
+                                    boxShadow: '0 0 20px rgba(255, 107, 53, 0.4)',
+                                    transition: 'transform 0.2s'
+                                }}
+                                onMouseOver={(e) => e.target.style.transform = 'scale(1.05)'}
+                                onMouseOut={(e) => e.target.style.transform = 'scale(1)'}
+                            >
+                                → VIEW LIVE SITE
+                            </button>
+                            </a>
+                            
+                            {!isGenerating && (
+                                <button 
+                                    onClick={triggerNow}
+                                    style={{ 
+                                        background: '#1a1a1a',
+                                        color: '#4ade80',
+                                        border: '1px solid #4ade80',
+                                        padding: '0.75rem 1.5rem',
+                                        borderRadius: '4px',
+                                        fontSize: '0.85rem',
+                                        fontWeight: '600',
+                                        cursor: 'pointer',
+                                        letterSpacing: '0.05em',
+                                        fontFamily: 'IBM Plex Mono, monospace',
+                                        transition: 'all 0.2s'
+                                    }}
+                                    onMouseOver={(e) => {
+                                        e.target.style.background = 'rgba(74, 222, 128, 0.15)';
+                                        e.target.style.transform = 'scale(1.05)';
+                                    }}
+                                    onMouseOut={(e) => {
+                                        e.target.style.background = '#1a1a1a';
+                                        e.target.style.transform = 'scale(1)';
+                                    }}
+                                >
+                                    ⚡ TEST GENERATION
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Live Coding + Preview Screen - CENTER SPLIT */}
+                        <div style={{ background: '#0f0f0f', borderRadius: '4px', padding: '1.5rem', border: '1px solid #1a1a1a', marginBottom: '2rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                                <div style={{ fontSize: '0.75rem', color: '#666', letterSpacing: '0.1em' }}>
+                                    💻 LIVE DEVELOPMENT
+                                </div>
+                            </div>
+                            
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                                {/* Left - Code Editor */}
+                                <div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                                        <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ff5f56' }}></div>
+                                        <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ffbd2e' }}></div>
+                                        <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#27c93f' }}></div>
+                                        <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: '#666' }}>page_generation.jsx</span>
+                                    </div>
+                                    
+                                    <div style={{ background: '#000', borderRadius: '4px', padding: '1rem', minHeight: '450px', maxHeight: '450px', overflowY: 'auto', fontFamily: 'IBM Plex Mono, monospace', fontSize: '0.8rem', lineHeight: '1.6' }}>
+                                        <LiveCodeDisplay 
+                                            isGenerating={isGenerating} 
+                                            currentIdea={currentIdea}
+                                            generationLog={generationLog}
+                                            pageData={currentPageData}
+                                        />
+                                    </div>
+                                </div>
+                                
+                                {/* Right - Live Preview */}
+                                <div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                                        <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ff5f56' }}></div>
+                                        <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ffbd2e' }}></div>
+                                        <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#27c93f' }}></div>
+                                        <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: '#666' }}>localhost:3000 - Preview</span>
+                                    </div>
+                                    
+                                    <div style={{ background: '#1a1a2e', borderRadius: '4px', minHeight: '450px', maxHeight: '450px', overflowY: 'auto', position: 'relative' }}>
+                                        <LivePreview
+                                            key={currentPageData ? JSON.stringify(currentPageData.name) : "placeholder"}
+                                            isGenerating={isGenerating}
+                                            currentIdea={currentIdea}
+                                            generationLog={generationLog}
+                                        
+                                            pageData={currentPageData}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Claude's Mind - Below */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
+                            {/* Thoughts */}
+                            <div style={{ background: '#0f0f0f', borderRadius: '4px', padding: '1.5rem', border: '1px solid #1a1a1a' }}>
+                                <div style={{ fontSize: '0.75rem', color: '#666', marginBottom: '1rem', letterSpacing: '0.05em' }}>
+                                    💭 THOUGHTS
+                                </div>
+                                <div style={{ background: '#0a0a0a', borderRadius: '4px', padding: '1rem', minHeight: '250px', maxHeight: '300px', overflowY: 'auto' }}>
+                                    {generationLog.length === 0 ? (
+                                        <div style={{ color: '#333', fontSize: '0.85rem', fontStyle: 'italic' }}>
+                                            Waiting for next generation...
+                                        </div>
+                                    ) : (
+                                        generationLog.filter(log => log.msg.includes('💭')).map((log, i) => (
+                                            <div key={i} style={{ marginBottom: '1rem', color: '#999', fontSize: '0.85rem', lineHeight: '1.6', animation: 'fadeIn 0.3s' }}>
+                                                <div style={{ color: '#ff6b35', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
+                                                    [{log.time}]
+                                                </div>
+                                                <div>{log.msg.replace('💭 ', '')}</div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                            
+                            {/* Technical Log */}
+                            <div style={{ background: '#0f0f0f', borderRadius: '4px', padding: '1.5rem', border: '1px solid #1a1a1a' }}>
+                                <div style={{ fontSize: '0.75rem', color: '#666', marginBottom: '1rem', letterSpacing: '0.05em' }}>
+                                    📟 TECHNICAL LOG
+                                </div>
+                                <div style={{ background: '#0a0a0a', borderRadius: '4px', padding: '1rem', minHeight: '250px', maxHeight: '300px', overflowY: 'auto', fontFamily: 'IBM Plex Mono, monospace' }}>
+                                    {generationLog.length === 0 ? (
+                                        <div style={{ color: '#333', fontSize: '0.8rem' }}>
+                                            Idle...
+                                        </div>
+                                    ) : (
+                                        generationLog.map((log, i) => (
+                                            <div key={i} style={{ marginBottom: '0.5rem', fontSize: '0.8rem', animation: 'fadeIn 0.3s' }}>
+                                                <span style={{ color: '#333' }}>[{log.time}]</span>{' '}
+                                                <span style={{ color: log.msg.includes('✅') ? '#4ade80' : log.msg.includes('❌') ? '#f87171' : '#999' }}>
+                                                    {log.msg}
+                                                </span>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Recent Generations */}
+                        <div style={{ background: '#0f0f0f', borderRadius: '4px', padding: '1.5rem', border: '1px solid #1a1a1a' }}>
+                            <h3 style={{ marginTop: 0, color: '#ff6b35', fontSize: '1rem', letterSpacing: '0.1em', marginBottom: '1.5rem' }}>
+                                RECENT GENERATIONS
+                            </h3>
+                            {recentPages.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '2rem', color: '#333', fontSize: '0.9rem' }}>
+                                    No generations yet
+                                </div>
+                            ) : (
+                                <div style={{ display: 'grid', gap: '0.75rem' }}>
+                                    {recentPages.map((page, i) => (
+                                        <div key={i} style={{ padding: '1rem', background: '#0a0a0a', borderRadius: '4px', borderLeft: '2px solid #ff6b35' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
+                                                <div>
+                                                    <div style={{ fontWeight: '600', color: '#e0e0e0', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
+                                                        {page.name}
+                                                    </div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#666' }}>
+                                                        Idea: {page.idea}
+                                                    </div>
+                                                </div>
+                                                <div style={{ fontSize: '0.7rem', color: '#333' }}>
+                                                    {page.time}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<AutonomousSystem />, document.getElementById('root'));
+    </script>
+</body>
+</html>
+
+    
